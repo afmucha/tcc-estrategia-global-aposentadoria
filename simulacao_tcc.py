@@ -346,7 +346,6 @@ for k in range(31):                                           # 1994/95 a 2024/2
     ipca_a.append(np.prod(1 + ipca_mm[ms_].values) - 1)
 eq_usd, fxv, ipca_a = map(np.array, (eq_usd, fxv, ipca_a))
 acao_brl = (1 + eq_usd) * (1 + fxv) / (1 + ipca_a) - 1        # ações em R$ reais (TER aplicado na simulação)
-def cagr(x): return np.prod(1 + x) ** (1 / len(x)) - 1
 # Volatilidade em reais x em dólares: ações em USD reais (CPI) e componente cambial real
 cpi_a = np.array([cpi_m[f'{1995 + k}-06'] / cpi_m[f'{1994 + k}-06'] - 1 for k in range(31)])
 eq_usd_real = (1 + eq_usd) / (1 + cpi_a) - 1
@@ -367,65 +366,45 @@ ibov_m = pd.read_csv('dados/ibovespa_mensal.csv').set_index('mes')['pontos_ajust
 ibov_a = np.array([ibov_m[f'{1995 + k}-06'] / ibov_m[f'{1994 + k}-06'] - 1 for k in range(31)])
 ibov_brl = (1 + ibov_a) / (1 + ipca_a) - 1                      # Ibovespa em R$ reais
 meses_b = ['1994-06'] + meses94
-niv_ipca_b = np.r_[1.0, nivel_ipca]                              # IPCA: fim de jun./1994 = 1
-niv_glob = np.r_[1.0, msci_m[meses94].values / msci_m['1994-06'] * ptax_m[meses94].values / 1.00] / niv_ipca_b
-niv_ibov = ibov_m[meses_b].values / ibov_m['1994-06'] / niv_ipca_b
-def queda_max(nivel):
-    """Maior queda real entre um pico e o vale seguinte (dados mensais), com as datas e a da recuperação do pico."""
-    pico = np.maximum.accumulate(nivel); v = int(np.argmin(nivel / pico)); p = int(np.argmax(nivel[:v + 1]))
-    rec = next((meses_b[j] for j in range(v, len(nivel)) if nivel[j] >= nivel[p]), 'não recuperado até jun./2025')
-    return float(nivel[v] / nivel[p] - 1), meses_b[p], meses_b[v], rec
-misto = 0.5 * acao_brl + 0.5 * ibov_brl                           # 50% em cada, rebalanceada a cada julho
-R['ibov'] = {'cagr_glob': cagr(acao_brl), 'cagr_ibov': cagr(ibov_brl), 'final_glob': 100 * niv_glob[-1], 'final_ibov': 100 * niv_ibov[-1],
-             'vol_glob': float(acao_brl.std(ddof=1)), 'vol_ibov': float(ibov_brl.std(ddof=1)),
-             'dd_glob': queda_max(niv_glob), 'dd_ibov': queda_max(niv_ibov),
+R['ibov'] = {'vol_glob': float(acao_brl.std(ddof=1)), 'vol_ibov': float(ibov_brl.std(ddof=1)),
              'pior_glob': [float(acao_brl.min()), int(anos_brl[int(acao_brl.argmin())])], 'pior_ibov': [float(ibov_brl.min()), int(anos_brl[int(ibov_brl.argmin())])],
              'anos_neg_glob': int((acao_brl < 0).sum()), 'anos_neg_ibov': int((ibov_brl < 0).sum()),
-             'corr': float(np.corrcoef(acao_brl, ibov_brl)[0, 1]), 'anos_ibov_vence': int((ibov_brl > acao_brl).sum()),
-             'misto': [cagr(misto), float(misto.std(ddof=1))]}
-print("=== IBOVESPA x AÇÕES GLOBAIS EM R$ REAIS (01/07/1994–01/07/2025): retorno real {:.2%} x {:.2%} | R$ 100 → R$ {:.0f} x R$ {:.0f} "
-      "| volatilidade {:.1%} x {:.1%} | correlação {:.2f}".format(R['ibov']['cagr_ibov'], R['ibov']['cagr_glob'], R['ibov']['final_ibov'],
-      R['ibov']['final_glob'], R['ibov']['vol_ibov'], R['ibov']['vol_glob'], R['ibov']['corr']))
-print("    queda máxima real: Ibovespa {:.1%} ({} a {}; pico recuperado: {}) | global {:.1%} ({} a {}; pico recuperado: {})".format(*R['ibov']['dd_ibov'], *R['ibov']['dd_glob']))
-print("    Ibovespa superior em {} de 31 anos | 50%/50%: {:.2%} (volatilidade {:.1%})".format(R['ibov']['anos_ibov_vence'], *R['ibov']['misto']))
+             'corr': float(np.corrcoef(acao_brl, ibov_brl)[0, 1])}
+print("=== IBOVESPA x AÇÕES GLOBAIS EM R$ REAIS (anos de julho a junho, 1994/95–2024/25): volatilidade {vol_ibov:.1%} x {vol_glob:.1%} "
+      "| anos negativos {anos_neg_ibov} x {anos_neg_glob} | correlação {corr:.2f}".format(**R['ibov']))
 
 # ---------------- 11c. CDI X AÇÕES GLOBAIS, EM R$ REAIS, NO PERÍODO DO REAL ----------------
 # CDI: taxa DI acumulada no mês (série 4391 do SGS do Banco Central). Mesma janela, mesmos anos de julho a junho e
-# mesmo deflator (IPCA). Aplicação única: IR de 15% sobre o ganho nominal no resgate final nos dois casos (renda fixa
-# mantida por mais de 720 dias; ações globais, Lei nº 14.754/2023), com custos de conversão (2,10% na ida, 1,38% na
-# volta) e TER de 0,12% a.a. nas ações globais. Aportes: R$ 300 mensais em valores reais (R$ de jun./2025), ao fim de
-# cada mês, de jul./1995 a jun./2025 (360 meses), antes do IR; custo de conversão e TER só nas ações globais.
+# mesmo deflator (IPCA). Comparação com aportes mensais, como nas demais comparações do trabalho: R$ 300 mensais em
+# valores reais (R$ de jun./2025), ao fim de cada mês, de jul./1995 a jun./2025 (360 meses), antes do IR; custo de
+# conversão (2,10% por aporte) e TER (0,12% a.a.) só nas ações globais.
 cdi_mm = pd.read_csv('dados/cdi_mensal.csv'); cdi_mm = cdi_mm.set_index(cdi_mm.data.str[:7])['valor'] / 100
 cdi_a = np.array([np.prod(1 + cdi_mm[[m for m in meses94 if f'{1994 + k}-06' < m <= f'{1995 + k}-06']].values) - 1 for k in range(31)])
 cdi_brl = (1 + cdi_a) / (1 + ipca_a) - 1                         # CDI em R$ reais
-niv_cdi = np.r_[1.0, np.cumprod(1 + cdi_mm[meses94].values)] / niv_ipca_b
-usd = lambda x: cagr((1 + x) / (1 + fxv) - 1)                     # retorno nominal em dólares
-P_ipca = np.prod(1 + ipca_a)
-v_cdi = np.prod(1 + cdi_a); liq_cdi = v_cdi - IR * (v_cdi - 1)
-v_glob = (1 - C_APORTE) * np.prod((1 + eq_usd) * (1 + fxv) * (1 - TER))
-liq_glob = v_glob - IR * max(v_glob - (1 - C_APORTE), 0) - C_SAIDA * v_glob
 def acum_real(r_mes, custo=0.0, ter=0.0):
-    s_ = 0.0
-    for r_ in r_mes: s_ = s_ * (1 + r_) * (1 - ter) ** (1 / 12) + APORTE * (1 - custo)
-    return s_
+    """Patrimônio real ao fim de cada mês, com aportes mensais (APORTE) ao fim de cada mês."""
+    s_, traj = 0.0, []
+    for r_ in r_mes: s_ = s_ * (1 + r_) * (1 - ter) ** (1 / 12) + APORTE * (1 - custo); traj.append(s_)
+    return np.array(traj)
 m95 = [m for m in meses94 if m >= '1995-07']; ant = {m: meses_b[meses_b.index(m) - 1] for m in m95}
 rg = np.array([msci_m[m] / msci_m[ant[m]] * ptax_m[m] / ptax_m[ant[m]] / (1 + ipca_mm[m]) - 1 for m in m95])
 rc = np.array([(1 + cdi_mm[m]) / (1 + ipca_mm[m]) - 1 for m in m95])
 ri = np.array([ibov_m[m] / ibov_m[ant[m]] / (1 + ipca_mm[m]) - 1 for m in m95])
-R['cdi'] = {'cagr_cdi': cagr(cdi_brl), 'final_cdi': 100 * niv_cdi[-1], 'vol_cdi': float(cdi_brl.std(ddof=1)),
+tr_glob, tr_cdi, tr_ibov = acum_real(rg, C_APORTE, TER), acum_real(rc), acum_real(ri)
+i10 = m95.index('2010-06')                                         # situação após quinze anos de aportes
+R['cdi'] = {'vol_cdi': float(cdi_brl.std(ddof=1)),
             'pior_cdi': [float(cdi_brl.min()), int(anos_brl[int(cdi_brl.argmin())])], 'melhor_cdi': [float(cdi_brl.max()), int(anos_brl[int(cdi_brl.argmax())])],
-            'anos_neg_cdi': int((cdi_brl < 0).sum()), 'dd_cdi': queda_max(niv_cdi),
-            'anos_cdi_vence': int((cdi_brl > acao_brl).sum()), 'corr_glob': float(np.corrcoef(acao_brl, cdi_brl)[0, 1]),
-            'usd_cdi': usd(cdi_a), 'usd_glob': cagr(eq_usd), 'usd_ibov': usd(ibov_a), 'cdi_nominal': cagr(cdi_a),
-            'liq_cdi': (liq_cdi / P_ipca) ** (1 / 31) - 1, 'liq_glob': (liq_glob / P_ipca) ** (1 / 31) - 1,
-            'ap_cdi': acum_real(rc), 'ap_glob': acum_real(rg, C_APORTE, TER), 'ap_glob_sem_custo': acum_real(rg), 'ap_ibov': acum_real(ri),
-            'total_aportado': APORTE * len(m95)}
-print("=== CDI x AÇÕES GLOBAIS EM R$ REAIS (01/07/1994–01/07/2025): retorno real {cagr_cdi:.2%} | R$ 100 → R$ {final_cdi:.0f} "
-      "| volatilidade {vol_cdi:.1%} | anos negativos {anos_neg_cdi} | CDI superior em {anos_cdi_vence} de 31 anos | correlação {corr_glob:.2f}".format(**R['cdi']))
-print("    em dólares (nominal): CDI {usd_cdi:.2%} | MSCI World Net {usd_glob:.2%} | Ibovespa {usd_ibov:.2%}".format(**R['cdi']))
-print("    aplicação única após IR (e custos da estratégia): CDI {liq_cdi:.2%} x global {liq_glob:.2%} reais a.a.".format(**R['cdi']))
+            'anos_neg_cdi': int((cdi_brl < 0).sum()), 'corr_glob': float(np.corrcoef(acao_brl, cdi_brl)[0, 1]),
+            'ap_cdi': float(tr_cdi[-1]), 'ap_glob': float(tr_glob[-1]), 'ap_glob_sem_custo': float(acum_real(rg)[-1]), 'ap_ibov': float(tr_ibov[-1]),
+            'total_aportado': APORTE * len(m95),
+            'jun2010': {'glob': float(tr_glob[i10]), 'cdi': float(tr_cdi[i10]), 'ibov': float(tr_ibov[i10]), 'aportado': APORTE * (i10 + 1)},
+            'trocas_lideranca': [m95[k] for k in range(1, len(m95)) if (tr_glob[k] > tr_cdi[k]) != (tr_glob[k - 1] > tr_cdi[k - 1])]}
+print("=== CDI x AÇÕES GLOBAIS EM R$ REAIS (anos de julho a junho, 1994/95–2024/25): volatilidade do CDI {vol_cdi:.1%} "
+      "| anos negativos {anos_neg_cdi} | correlação com as ações globais {corr_glob:.2f}".format(**R['cdi']))
 print("    aportes de R$ 300 (jul./1995–jun./2025, antes do IR): CDI R$ {ap_cdi:,.0f} | global R$ {ap_glob:,.0f} (sem custos R$ {ap_glob_sem_custo:,.0f}) "
       "| Ibovespa R$ {ap_ibov:,.0f} | aportado R$ {total_aportado:,.0f}".format(**R['cdi']))
+print("    jun./2010 (15 anos de aportes): global R$ {glob:,.0f} | CDI R$ {cdi:,.0f} | Ibovespa R$ {ibov:,.0f} | aportado R$ {aportado:,.0f}".format(**R['cdi']['jun2010']))
+print("    meses em que a liderança entre ações globais e CDI se inverteu:", ', '.join(R['cdi']['trocas_lideranca']))
 
 # ---------------- 12. CÂMBIO COMO VARIÁVEL ALEATÓRIA ----------------
 # Mesmo método da seção 4, mas sorteando blocos de anos (julho a junho) em que ações, câmbio e IPCA
@@ -694,13 +673,12 @@ pd.DataFrame({'ano': anos_brl, 'acao_brl_real': acao_brl}).to_csv('saidas/series
 # Apêndice B: séries anuais derivadas do período do real (julho a junho), em %
 series_b = {'msci_usd': eq_usd, 'cpi_eua': cpi_a, 'dolar': fxv, 'ipca': ipca_a, 'msci_brl_real': acao_brl, 'ibov': ibov_a, 'ibov_brl_real': ibov_brl, 'cdi': cdi_a, 'cdi_brl_real': cdi_brl}
 tab_b = pd.DataFrame({'ano': [f'{a - 1}/{str(a)[2:]}' for a in anos_brl], **{k: 100 * v for k, v in series_b.items()}})
-tab_b.loc[len(tab_b)] = ['Média geométrica'] + [100 * cagr(v) for v in series_b.values()]   # com precisão integral
 tab_b.to_csv('saidas/apendice_b_series.csv', index=False, float_format='%.2f')
 # Apêndice C: retornos anuais do MSCI World Net desde o lançamento (fevereiro a fevereiro, 1970/71–2024/25), em %
 inf_fev = cfev[1:] / cfev[:-1] - 1
 tab_c = pd.DataFrame({'ano': [f'{a}/{str(a + 1)[2:]}' for a in anos_arr], 'msci_usd': 100 * nom, 'cpi_eua': 100 * inf_fev, 'real': 100 * real_hist})
 tab_c.loc[len(tab_c)] = ['Média geométrica', 100 * geo(nom), 100 * geo(inf_fev), 100 * geo(real_hist)]
 tab_c.to_csv('saidas/apendice_c_series.csv', index=False, float_format='%.2f')
-pd.DataFrame({'mes': meses_b, 'global_real': 100 * niv_glob, 'ibov_real': 100 * niv_ibov, 'cdi_real': 100 * niv_cdi}).to_csv('saidas/ibov_global_mensal.csv', index=False)
+pd.DataFrame({'mes': m95, 'global': tr_glob, 'cdi': tr_cdi, 'ibov': tr_ibov, 'aportado': APORTE * np.arange(1, len(m95) + 1)}).to_csv('saidas/aportes_periodo_real.csv', index=False)
 with open('saidas/resultados.json', 'w') as fh:
     json.dump(R, fh, indent=1, default=float)

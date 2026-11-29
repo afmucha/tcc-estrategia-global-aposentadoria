@@ -5,10 +5,10 @@ authors:
   - family-names: "Mucha"
     given-names: "André Felipe"
     affiliation: "Universidade Federal da Fronteira Sul (UFFS)"
-version: "1.0"
-doi: "10.5281/zenodo.24429882"
+version: "1.1"
+doi: "10.5281/zenodo.24429881"
 repository-code: "https://github.com/afmucha/tcc-estrategia-global-aposentadoria"
-date-released: "2026-11-21"
+date-released: "2026-11-29"
 license: MIT
 type: software
 keywords: ["aposentadoria", "Monte Carlo", "taxa de retirada", "MSCI World", "Brasil"]

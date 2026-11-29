@@ -1,6 +1,6 @@
 # Estratégia passiva global e regra de distribuição dinâmica como complemento à aposentadoria
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24429882.svg)](https://doi.org/10.5281/zenodo.24429882)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24429881.svg)](https://doi.org/10.5281/zenodo.24429881)
 
 Código e dados públicos da simulação do Trabalho de Conclusão de Curso de **André Felipe Mucha**
 (Administração, Universidade Federal da Fronteira Sul – UFFS, 2026).
@@ -32,7 +32,7 @@ Monte Carlo.
 3. Obtenha a série do MSCI (ver seção seguinte) e salve-a como `dados/msci_world_net_mensal.csv`.
 4. `python3 reproduzir.py`
 
-O `reproduzir.py` informa quantos dos 443 valores coincidem com os publicados no trabalho. Com os mesmos dados e as
+O `reproduzir.py` informa quantos dos 434 valores coincidem com os publicados no trabalho. Com os mesmos dados e as
 mesmas versões, todos coincidem.
 
 ## Por que a série do MSCI não está neste repositório
@@ -75,3 +75,15 @@ de cada uma. Para citar, veja `CITATION.cff`.
 
 Versão 1.0 (versão do TCC), arquivada no Zenodo: DOI [10.5281/zenodo.24429882](https://doi.org/10.5281/zenodo.24429882).
 Todas as versões: DOI [10.5281/zenodo.24429881](https://doi.org/10.5281/zenodo.24429881).
+
+## Versões
+
+- **v1.1 (29/11/2026):** as comparações com o Ibovespa e com o CDI passam a usar somente aportes mensais, como as
+  demais comparações do trabalho; foram retirados os cálculos de aplicação única (retornos acumulados, quedas máximas
+  dos índices, carteira 50/50 e resultado após o imposto de renda). O script grava as trajetórias do patrimônio com
+  aportes em `saidas/aportes_periodo_real.csv` e registra a situação após quinze anos de aportes e os meses de troca de
+  liderança entre ações globais e CDI. Todos os demais resultados são idênticos aos da v1.0; a referência passa a ter
+  434 valores.
+- **v1.0 (21/11/2026):** versão do trabalho entregue à banca.
+
+O DOI do selo acima é o DOI conceitual, que aponta sempre para a versão mais recente.
