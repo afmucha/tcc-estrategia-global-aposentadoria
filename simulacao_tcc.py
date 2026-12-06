@@ -557,8 +557,8 @@ R['swrd_burt'].update({'horizonte_equilibrio': h_eq,
                        'resgate': {str(h): [a, b] for h, a, b in eq_ if h in (5, 10, h_eq - 1, h_eq, 20, 30)}})
 print(f"  -> resgate total após H anos de aportes (líquido de IR e custos): SWRD supera o BURT39 a partir de {h_eq} anos | "
       + ' | '.join(f"{h} anos: R$ {a:,.0f} x R$ {b:,.0f}" for h, a, b in eq_ if h in (5, 10, h_eq - 1, h_eq, 20, 30)))
-# esforço de poupança: aporte como proporção da renda do trabalho (PNAD Contínua 2024 e salário mínimo de 2025)
-RENDA_MEDIA, SAL_MIN = 3225.0, 1518.0
+# esforço de poupança: aporte como proporção da renda do trabalho (PNAD Contínua 2025 e salário mínimo de 2025)
+RENDA_MEDIA, SAL_MIN = 3560.0, 1518.0
 R['acessibilidade'] = {k: {'renda_media': v / RENDA_MEDIA, 'salario_minimo': v / SAL_MIN} for k, v in
                        (('300', 300), ('4%', ap_meta), ('3,5%', ap_meta35), ('3%', ap_meta3),
                         ('4%_liq', ap_meta_liq), ('3,5%_liq', ap_meta35_liq), ('3%_liq', ap_meta3_liq))}
@@ -654,7 +654,7 @@ R['rendamais']['consumo20_base'] = anuidade_20(W0, RET_BASE)
 R['perfis_inss'] = {f'{c:.2f}': {'global_4': 0.04 * fv_base(CEN['Base'], aporte=c * (1 - C_APORTE)) / 12,
                                  'global_3': 0.03 * fv_base(CEN['Base'], aporte=c * (1 - C_APORTE)) / 12,
                                  'rendamais_20': anuidade_20(fv_base(0.064, aporte=c), 0.064)}
-                    for c in (113.85, 280.41, 951.63)}          # desconto do INSS no piso, no rendimento médio e no teto (2025)
+                    for c in (113.85, 320.61, 951.63)}          # desconto do INSS no piso, no rendimento médio e no teto (2025)
 print("=== TESOURO RendA+: " + ' | '.join(f"IPCA + {float(t) * 100:.1f}%: patrimônio R$ {v['patrimonio']:,.0f}, renda 20 anos R$ {v['renda20']:,.0f}"
                                          for t, v in R['rendamais'].items() if t != 'consumo20_base')
       + f" | estratégia consumida em 20 anos a 5%: R$ {R['rendamais']['consumo20_base']:,.0f}")
